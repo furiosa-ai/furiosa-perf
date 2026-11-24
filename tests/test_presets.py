@@ -90,8 +90,8 @@ def test_every_bundled_preset_loads(path: Path) -> None:
         assert all("random-input-len" in p and isinstance(p["max-concurrency"], int) for p in loaded.points)
     elif loaded.search is not None:
         assert len(loaded.points) == 1 and loaded.search.key not in loaded.points[0]
-    else:
-        assert all(isinstance(p["concurrency"], int) for p in loaded.points)
+    else:  # users talking at once, or the share of a trace's sessions replayed
+        assert all(isinstance(p.get("concurrency", p.get("trace-session-pct")), int) for p in loaded.points)
 
 
 def test_preset_server_options_win_and_null_removes_an_option() -> None:

@@ -4,9 +4,11 @@
 # a context of their own, then several turns separated by think time. Each turn
 # carries the conversation so far, including the replies the server generated, so
 # the prefix cache is exercised as in a real chat service. A point's `concurrency`
-# is the number of users talking at once; a bisection finds the most users whose
-# point meets the SLO. To sweep fixed user counts instead, replace `search` with
-# `matrix: [{concurrency: [8, 16, 32, ...]}]`.
+# is the number of users talking at once, stepped through a fixed ladder so every
+# point reports its latencies and SLO attainment and any SLO can be judged later;
+# `capacity` names the highest step that met the preset's SLO. To bisect for the
+# most users within the SLO instead, replace `matrix` with
+# `search: {key: concurrency, min: 8, max: 256, step: 4}`.
 kind: scenario
 task: chat
 client: aiperf
@@ -49,10 +51,6 @@ args:
   benchmark-grace-period: 60
   random-seed: 0
 
-# Bisect the number of users talking at once for the most that meets the SLO.
-# min should pass and max should fail; override them per run with --search-min/--search-max.
-search:
-  key: concurrency
-  min: 8
-  max: 256
-  step: 4  # stop when the passing and failing user counts are 4 apart
+# Users talking at once.
+matrix:
+  - {concurrency: [8, 16, 32, 48, 64, 96, 128, 192, 256]}

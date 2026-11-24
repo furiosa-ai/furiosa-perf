@@ -6,12 +6,15 @@
 # server's prefix cache the same way.
 #
 # Requests are sent at their recorded times (open loop: a slow reply does not delay
-# the next request). The load is the share of the trace's conversations replayed:
-# a bisection finds the highest share, in percent, whose point meets the SLO. Every
-# conversation kept keeps its recorded timing, so a prefix cached by one turn is
-# asked for by the next turn minutes later as in production (the trace's reuse
-# distance is 114 s at the median). Slowing the replay instead would push those
-# turns out of the point's window.
+# the next request). The load is the share of the trace's conversations replayed,
+# stepped through a fixed ladder (5, 10, 20, 40 %): every point reports its latencies,
+# prefix hit rate and how many requests met the SLO, and `capacity` names the highest
+# share that met it. Every conversation kept keeps its recorded timing, so a prefix
+# cached by one turn is asked for by the next turn minutes later as in production
+# (the trace's reuse distance is 114 s at the median). Slowing the replay instead
+# would push those turns out of the point's window. A ladder rather than a bisection
+# because a server whose decode stalls during long prefills misses the TPOT limit at
+# every load: the curve says that, a single capacity number cannot.
 #
 # Points start at minute 30, not at the trace's beginning: there the cache is empty
 # and ten requests arrive at once, so prefixes are reused about a tenth as often as
@@ -53,8 +56,7 @@ args:
   benchmark-grace-period: 120
   random-seed: 0
 
-search:
-  key: trace-session-pct  # share of the trace's conversations replayed, in percent
-  min: 5
-  max: 100
-  step: 5
+# Share of the trace's conversations replayed, in percent. To bisect for the highest share
+# within the SLO instead, replace `matrix` with `search: {key: trace-session-pct, min: 5, max: 100, step: 5}`.
+matrix:
+  - {trace-session-pct: [5, 10, 20, 40]}
