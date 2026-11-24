@@ -1,0 +1,55 @@
+# Service scenario of a RAG chatbot with synthetic conversations: chat-synthetic's
+# user model with the request shape of retrieval-augmented chat. Every request carries
+# a system prompt shared by all users (instructions, 1,000 tokens), the passages
+# retrieved for that conversation (4,000 tokens: a few chunks of 500-1,000 tokens,
+# unique per conversation), a short question, and a medium answer. Users read the
+# answer for a minute before asking again, and a conversation lasts about three turns
+# (the Mooncake conversation trace's p90).
+#
+# The retrieved passages stay the same across a conversation's turns, which is the
+# best case for the prefix cache; a service that retrieves afresh every turn reuses
+# little, so run this preset with --server-arg no-enable-prefix-caching as well and
+# report the two as a range. Sizing question this answers: how many users talking at
+# once one server serves within the SLO, at this context length and think time; swap
+# the lengths and the think time for a customer's own figures.
+kind: scenario
+task: rag-chat
+client: aiperf
+
+restart-server: per-point
+
+server:
+  enable-prefix-caching: true
+  max-model-len: 16384  # 1k + 4k + three turns of ~450 stay under 7k
+  default-chat-template-kwargs: {enable_thinking: false}
+
+# The standard tier: TTFT within attention span, 5 tokens/s or better at the tail (MLPerf server's 200 ms).
+slo:
+  ttft_p95_ms: 10000
+  tpot_p95_ms: 200
+
+args:
+  endpoint-type: chat
+  streaming: true
+  shared-system-prompt-length: 1000  # tokens, identical for every user
+  user-context-prompt-length: 4000  # tokens, the retrieved passages, unique per conversation
+  num-dataset-entries: 1000
+  isl: 150  # tokens per user question
+  isl-stddev: 50
+  osl: 300  # tokens per answer
+  osl-stddev: 100
+  extra-inputs: {ignore_eos: true}
+  session-turns-mean: 3
+  session-turns-stddev: 1
+  session-turn-delay-mean: 60000  # ms of reading time between an answer and the next question
+  session-turn-delay-stddev: 30000
+  warmup-request-count: 32
+  warmup-concurrency: 8
+  concurrency-ramp-duration: 60
+  benchmark-duration: 300
+  benchmark-grace-period: 60
+  random-seed: 0
+
+# Users talking at once.
+matrix:
+  - {concurrency: [8, 16, 32, 48, 64, 96, 128, 192, 256]}

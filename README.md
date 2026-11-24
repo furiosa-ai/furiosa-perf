@@ -19,7 +19,7 @@ See [Benchmark Methodology](examples/BENCHMARK.md) for a detailed explanation of
 
 - **End-to-end automation** — server launch, benchmark execution, and teardown in one command
 - **Hardware monitoring** — power, temperature, utilization (NPU/GPU), host CPU/memory, and server `/metrics`, logged to CSV
-- **Presets** — `run baseline` with bundled `text`, `image-text`, `embedding`, `rerank`; `run scenario` with `chat-synthetic`, `chat-mooncake`, `toolagent-mooncake`; or your own YAML
+- **Presets** — `run baseline` with bundled `text`, `image-text`, `embedding`, `rerank`; `run scenario` with `chat-synthetic`, `rag-synthetic`, `chat-mooncake`, `toolagent-mooncake`; or your own YAML
 - **Flexible sweeps** — define token lengths and concurrency lists in a single YAML; `max_concurrency` can be a list and is auto-expanded
 
 ---
@@ -216,6 +216,7 @@ A preset says what to measure: which client, which server options the measuremen
 | `run baseline` | `embedding` | Embeddings, 256 to 32k input tokens |
 | `run baseline` | `rerank` | Reranking, 5 documents per query, 256 to 8k tokens |
 | `run scenario` | `chat-synthetic` | General chatbot: multi-turn synthetic conversations at 8 to 256 users (fixed ladder), SLO TTFT p95 ≤ 3 s and TPOT p95 ≤ 50 ms |
+| `run scenario` | `rag-synthetic` | RAG chatbot: chat-synthetic's user model with a 1k shared system prompt, 4k of retrieved passages per conversation, 3-turn conversations and a minute of reading between turns, 8 to 256 users, SLO TTFT p95 ≤ 10 s and TPOT p95 ≤ 200 ms |
 | `run scenario` | `chat-mooncake` | Production chatbot trace (Kimi, Mooncake FAST'25 conversation trace) replayed at its recorded times with 5, 10, 20 and 40 % of its conversations, the paper's SLO for this trace (TTFT p95 ≤ 30 s, TPOT p95 ≤ 100 ms) |
 | `run scenario` | `toolagent-mooncake` | Production tool-and-agent trace (Kimi, Mooncake FAST'25 tool&agent trace): fixed tool prompts of about 4.6k tokens shared by most requests and replies mostly under 30 tokens, replayed at its recorded times, same ladder and SLO as `chat-mooncake` |
 
